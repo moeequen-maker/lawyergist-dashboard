@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ company_name }} Pro Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">LG</div>
+        <div>
+          <h1>{{ company_name }}</h1>
+          <p>Outreach Command Center</p>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <a href="#overview">Overview</a>
+        <a href="#campaigns">Campaigns</a>
+        <a href="#leads">Leads</a>
+        <a href="#logs">Activity</a>
+        <a href="#scripts">Scripts</a>
+      </nav>
+
+      <div class="sidebar-card">
+        <h3>Live links</h3>
+        <a href="{{ claim_url }}" target="_blank">Claim page</a>
+        <a href="{{ premium_url }}" target="_blank">Premium page</a>
+        <a href="{{ audit_url }}" target="_blank">Audit page</a>
+      </div>
+    </aside>
+
+    <main class="content">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Professional hostable dashboard</p>
+          <h2>Lawyer claim + conversion dashboard</h2>
+        </div>
+        <div class="topbar-right">
+          <span class="badge">Agent: {{ agent_name }}</span>
+          <span class="badge soft">Admin protected</span>
+        </div>
+      </header>
+
+      <section id="overview" class="grid grid-4">
+        <div class="stat-card">
+          <span>Total leads</span>
+          <strong>{{ summary.total }}</strong>
+        </div>
+        <div class="stat-card">
+          <span>Claimed</span>
+          <strong>{{ summary.claimed }}</strong>
+          <small>{{ summary.claim_rate }}% rate</small>
+        </div>
+        <div class="stat-card">
+          <span>SMS sent</span>
+          <strong>{{ summary.sms_sent }}</strong>
+          <small>{{ summary.sms_replies }} replies</small>
+        </div>
+        <div class="stat-card danger">
+          <span>Opted out</span>
+          <strong>{{ summary.opted_out }}</strong>
+          <small>{{ summary.calls }} calls logged</small>
+        </div>
+      </section>
+
+      <section class="grid grid-2" id="campaigns">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Create lead</h3>
+            <p>Add attorneys manually</p>
+          </div>
+          <form class="form-grid" action="/leads/create" method="post">
+            <input type="hidden" name="admin_token" value="{{ admin_token }}" />
+            <input name="first_name" placeholder="First name" />
+            <input name="last_name" placeholder="Last name" />
+            <input name="firm_name" placeholder="Firm name" />
+            <input name="practice_area" placeholder="Practice area" />
+            <input name="city" placeholder="City" />
+            <input name="state" placeholder="State" />
+            <input name="phone" placeholder="Phone" required />
+            <input name="email" placeholder="Email" />
+            <input name="claim_url" placeholder="Custom claim URL (optional)" class="span-2" />
+            <textarea name="notes" placeholder="Notes" class="span-2"></textarea>
+            <button class="btn primary span-2" type="submit">Add lead</button>
+          </form>
+        </div>
+
+        <div class="panel stack-gap">
+          <div>
+            <div class="panel-head">
+              <h3>Import leads</h3>
+              <p>Upload CSV and start prospecting</p>
+            </div>
+            <form class="stack" action="/leads/import-csv" method="post" enctype="multipart/form-data">
+              <input type="hidden" name="admin_token" value="{{ admin_token }}" />
+              <input type="file" name="file" accept=".csv" required />
+              <button class="btn primary" type="submit">Upload CSV</button>
+            </form>
+          </div>
+
+          <div>
+            <div class="panel-head">
+              <h3>Send quick campaign</h3>
+              <p>Comma-separated lead IDs</p>
+            </div>
+            <form class="stack" action="/campaign/send" method="post">
+              <input type="hidden" name="admin_token" value="{{ admin_token }}" />
+              <input name="lead_ids" placeholder="e.g. 12,13,15" required />
+              <select name="mode">
+                <option value="claim">Claim</option>
+                <option value="premium">Premium</option>
+                <option value="audit">Audit</option>
+              </select>
+              <select name="personalize_with_ai">
+                <option value="false">No AI personalization</option>
+                <option value="true">Use AI personalization</option>
+              </select>
+              <button class="btn primary" type="submit">Send campaign</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section id="leads" class="panel">
+        <div class="panel-head panel-head-wrap">
+          <div>
+            <h3>Lead pipeline</h3>
+            <p>Claim first. Upsell after activation.</p>
+          </div>
+          <form class="toolbar" method="get" action="/">
+            <input type="hidden" name="admin_token" value="{{ admin_token }}" />
+            <input type="text" name="q" placeholder="Search leads..." value="{{ q }}" />
+            <select name="status">
+              <option value="all" {% if status == 'all' %}selected{% endif %}>All</option>
+              <option value="unclaimed" {% if status == 'unclaimed' %}selected{% endif %}>Unclaimed</option>
+              <option value="claimed" {% if status == 'claimed' %}selected{% endif %}>Claimed</option>
+              <option value="premium" {% if status == 'premium' %}selected{% endif %}>Premium interest</option>
+              <option value="dnc" {% if status == 'dnc' %}selected{% endif %}>DNC</option>
+            </select>
+            <button class="btn" type="submit">Filter</button>
+          </form>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Attorney</th>
+                <th>Firm</th>
+                <th>Practice</th>
+                <th>Phone</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for lead in leads %}
+              <tr>
+                <td>#{{ lead.id }}</td>
+                <td>
+                  <strong>{{ lead.first_name }} {{ lead.last_name }}</strong>
+                  <small>{{ lead.city }}{% if lead.state %}, {{ lead.state }}{% endif %}</small>
+                </td>
+                <td>{{ lead.firm_name or '—' }}</td>
+                <td>{{ lead.practice_area or '—' }}</td>
+                <td>{{ lead.phone }}</td>
+                <td>
+                  <div class="status-stack">
+                    {% if lead.claimed %}<span class="pill success">Claimed</span>{% else %}<span class="pill">Unclaimed</span>{% endif %}
+                    {% if lead.premium_interest %}<span class="pill premium">Premium</span>{% endif %}
+                    {% if lead.dnc %}<span class="pill danger">DNC</span>{% endif %}
+                  </div>
+                </td>
+                <td>
+                  <div class="action-row">
+                    <form action="/leads/{{ lead.id }}/send-sms" method="post">
+                      <input type="hidden" name="admin_token" value="{{ admin_token }}" />
+                      <input type="hidden" name="mode" value="claim" />
+                      <button class="btn xs" type="submit">Claim SMS</button>
+                    </form>
+                    <form action="/leads/{{ lead.id }}/call" method="post">
+                      <input type="hidden" name="admin_token" value="{{ admin_token }}" />
+                      <button class="btn xs" type="submit">Call</button>
+                    </form>
+                    <form action="/leads/{{ lead.id }}/mark-claimed" method="post">
+                      <input type="hidden" name="admin_token" value="{{ admin_token }}" />
+                      <button class="btn xs success" type="submit">Mark claimed</button>
+                    </form>
+                    <form action="/leads/{{ lead.id }}/toggle-dnc" method="post">
+                      <input type="hidden" name="admin_token" value="{{ admin_token }}" />
+                      <button class="btn xs ghost" type="submit">Toggle DNC</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="7" class="empty">No leads found.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="logs" class="grid grid-2">
+        <div class="panel">
+          <div class="panel-head"><h3>Recent messages</h3><p>Newest first</p></div>
+          <div class="log-list">
+            {% for row in messages %}
+            <div class="log-item">
+              <div class="log-top"><strong>{{ row.direction|upper }}</strong><span>{{ row.status or 'logged' }}</span></div>
+              <p>{{ row.body or 'No body' }}</p>
+              <small>{{ row.created_at }}</small>
+            </div>
+            {% else %}
+            <div class="empty-card">No message activity yet.</div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h3>Recent calls</h3><p>Twilio call log</p></div>
+          <div class="log-list">
+            {% for row in calls %}
+            <div class="log-item">
+              <div class="log-top"><strong>{{ row.provider_sid[:12] }}...</strong><span>{{ row.status or 'queued' }}</span></div>
+              <p>Lead ID: {{ row.lead_id or '—' }}</p>
+              <small>{{ row.created_at }}</small>
+            </div>
+            {% else %}
+            <div class="empty-card">No call activity yet.</div>
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+
+      <section id="scripts" class="panel">
+        <div class="panel-head"><h3>Reusable scripts</h3><p>Use in SMS or internal previews</p></div>
+        <div class="script-grid">
+          <div class="script-card">
+            <h4>Claim</h4>
+            <textarea readonly>{{ scripts.claim }}</textarea>
+          </div>
+          <div class="script-card">
+            <h4>Premium</h4>
+            <textarea readonly>{{ scripts.premium }}</textarea>
+          </div>
+          <div class="script-card span-2">
+            <h4>Audit</h4>
+            <textarea readonly>{{ scripts.audit }}</textarea>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
